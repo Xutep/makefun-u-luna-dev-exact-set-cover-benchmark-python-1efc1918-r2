@@ -63,7 +63,7 @@ def solve_case(U, M, data, pos):
     max_size = max(s.bit_count() for s in masks)
     trivial_lb = (U + max_size - 1) // max_size
     best = Ksets + 1
-    for trial in range(25):
+    for trial in range(31):
         uncovered = full
         chosen = []
         while uncovered:
@@ -74,7 +74,7 @@ def solve_case(U, M, data, pos):
             if trial == 0:
                 j = gains.index(top)
             else:
-                eligible = [j for j, g in enumerate(gains) if g >= top - 1]
+                eligible = [j for j, g in enumerate(gains) if g >= top - 1 and g > 0]
                 j = eligible[rng.randrange(len(eligible))]
             chosen.append(j)
             uncovered &= ~masks[j]
@@ -88,7 +88,7 @@ def solve_case(U, M, data, pos):
     weights = [0.0] * U
     orders = [degree_order, list(reversed(degree_order))]
     base = list(range(U))
-    for _ in range(10):
+    for _ in range(16):
         order = base[:]
         rng.shuffle(order)
         orders.append(order)
