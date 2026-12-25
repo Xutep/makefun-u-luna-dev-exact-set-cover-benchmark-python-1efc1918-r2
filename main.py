@@ -60,6 +60,8 @@ def solve_case(U, M, data, pos):
     for s in masks:
         rng_seed = ((rng_seed * 1000003) ^ s) & ((1 << 64) - 1)
     rng = random.Random(rng_seed)
+    max_size = max(s.bit_count() for s in masks)
+    trivial_lb = (U + max_size - 1) // max_size
     best = Ksets + 1
     for trial in range(25):
         uncovered = full
@@ -80,6 +82,8 @@ def solve_case(U, M, data, pos):
             size = len(reduce_solution(chosen))
             if size < best:
                 best = size
+                if best == trivial_lb:
+                    break
 
     weights = [0.0] * U
     orders = [degree_order, list(reversed(degree_order))]
@@ -103,22 +107,22 @@ def solve_case(U, M, data, pos):
         if total > best_sum:
             best_sum, weights = total, w
 
-    chunks = []
-    for start in range(0, U, 10):
-        size = min(10, U - start)
-        table = [0.0] * (1 << size)
-        for x in range(1, 1 << size):
+    weights.extend([0.0] * (40 - U))
+    def make_table(start):
+        table = [0.0] * 1024
+        for x in range(1, 1024):
             b = x & -x
             table[x] = table[x ^ b] + weights[start + b.bit_length() - 1]
-        chunks.append((start, size, table))
+        return table
+    t0 = make_table(0)
+    t1 = make_table(10)
+    t2 = make_table(20)
+    t3 = make_table(30)
 
     def dual_sum(mask):
-        total = 0.0
-        for start, size, table in chunks:
-            total += table[(mask >> start) & ((1 << size) - 1)]
-        return total
+        return (t0[mask & 1023] + t1[(mask >> 10) & 1023] +
+                t2[(mask >> 20) & 1023] + t3[(mask >> 30) & 1023])
 
-    max_size = max(s.bit_count() for s in masks)
     used = 0
     packed = 0
     for e in degree_order:
